@@ -11,6 +11,8 @@ from PIL import Image
 SG = dict(q='#9da2ac', o='#4e525c', g='#e0e3e8', s='#c4c8d0', t='#9ea3ad', w='#fafaf7', p='#efaab6', e='#2a2a30', b='#f4b4c2', n='#d98a9a')
 NG = dict(q='#b98a56', o='#6e4a2c', g='#ecb46a', s='#a08a76', t='#c8873f', w='#f8e7c6', p='#efaab6', e='#2a2018', b='#f4a8a0', n='#b8705a')
 
+EAR_SHAPE = [1, 3, 5]   # 三角尖耳：从耳尖往下 1、3、5 像素宽
+
 def rrect(sp, x0, y0, x1, y1, r, c='g', tag='c'):
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
@@ -38,27 +40,19 @@ def cat(W, H, head, body, ear, legs, tail, awake, tail_frame=0, small=False, for
     for lx, up in legs:
         for y in range(by1 - 1, by1 + 3 - up):
             sp.pix([(lx, y), (lx + 1, y)], 'g', 'c')
-    rrect(sp, hx0, hy0, hx1, hy1, 2 if not small else 2)
-    # 两只耳朵分在头顶两角
-    for side in (0, 1):
-        ex = hx0 + 1 if side == 0 else hx1 - 1 - (ear - 1)
-        for r in range(ear):
-            # 三角耳：第 r 行（从耳尖往下）宽 r+1，尖朝外；边缘之后会换成浅色
-            for k in range(r + 1 + (1 if r == ear - 1 else 0)):
-                x = (hx0 + 1 + k) if side == 0 else (hx1 - 1 - k)
-                sp.pix([(x, hy0 - ear + r)], 'g', 'c')
+    rrect(sp, hx0, hy0, hx1, hy1, 2)
+    # 两只三角尖耳朵，坐在头顶两角：从耳尖往下 1、3、5 像素宽，左右对称，不超出脸的两侧
+    ear_c = (hx0 + 2, hx1 - 2)
+    shape = EAR_SHAPE                    # 从耳尖往下每一行的宽度，最后一行和头顶重合
+    for c in ear_c:
+        for r, wdt in enumerate(shape):
+            for x in range(c - wdt // 2, c + wdt // 2 + 1):
+                sp.pix([(x, hy0 - len(shape) + 1 + r)], 'g', 'c')
     sp.outline('o')
-    # 耳朵：边缘用浅一点的颜色，看起来软一些（不像松鼠的簇毛）
-    for y in range(0, hy0):
-        for x in range(W):
-            if sp.get(x, y) == 'o': sp.put(x, y, 'q')
-    for x in (hx0, hx1):   # 耳根两侧也柔一点
-        if sp.get(x, hy0) == 'o': sp.put(x, hy0, 'q')
     # 耳朵内侧粉色
-    for side in (0, 1):
-        x = hx0 + 2 if side == 0 else hx1 - 2
-        for y in (hy0 - 1, hy0):
-            if sp.get(x, y) == 'g': sp.put(x, y, 'p')
+    for c in ear_c:
+        for y in range(hy0 - len(EAR_SHAPE) + 2, hy0 + 1):
+            if sp.get(c, y) == 'g': sp.put(c, y, 'p')
     # 背上颜色深一点 + 条纹
     for y in range(by0 + 1, by0 + 3):
         for x in range(hx1 + 1, bx1):
