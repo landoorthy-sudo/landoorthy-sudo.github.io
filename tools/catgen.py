@@ -41,6 +41,9 @@ def cat(W, H, head, body, ear, legs, tail, awake, tail_frame=0, small=False, for
         for y in range(by1 - 1, by1 + 3 - up):
             sp.pix([(lx, y), (lx + 1, y)], 'g', 'c')
     rrect(sp, hx0, hy0, hx1, hy1, 2)
+    # 头顶两角补成直角：耳朵的斜边直接接到脸的两侧，不留缺口（否则耳朵底边会像个十字）
+    for y in range(hy0, hy0 + 3):
+        for x in range(hx0, hx1 + 1): sp.pix([(x, y)], 'g', 'c')
     # 两只三角尖耳朵，坐在头顶两角：从耳尖往下 1、3、5 像素宽，左右对称，不超出脸的两侧
     ear_c = (hx0 + 2, hx1 - 2)
     shape = EAR_SHAPE                    # 从耳尖往下每一行的宽度，最后一行和头顶重合
