@@ -41,60 +41,161 @@
   }
 
   // ---------- 角色 ----------
-  // 丝瓜：大只银渐层，温和的“男妈妈”。头朝左画。
-  const SIGUA_HEAD = [
-    '...k......k...',
-    '..kgk....kgk..',
-    '..kgnkkkkkngk.',
-    '.kgggsgsgsgggk',
-    'kglllllllllggk',
-    'kgkkllllllgggk',
-    'klllllllllgggk',
-    'knwllllllggggk',
-    '.kwwllllgggk..',
-    '..kkwwwwgk....'
-  ];
-  const SIGUA_EYE_OPEN = 'kgkpllllllgggk';
-  const SG = { k: '#565a62', g: '#b4b8bf', l: '#dfe2e6', w: '#f8f8f5', n: '#e8a0a0', s: '#868a91', p: '#3a4a2a' };
-  function siguaLying(lift, tailUp) {
-    rect(9, 3 - lift, 25, 12 + lift, SG.k);
-    rect(10, 4 - lift, 23, 10 + lift, SG.g);
-    rect(10, 10, 22, 4, SG.l);
-    for (let x = 14; x < 31; x += 5) rect(x, 4 - lift, 2, 2, SG.s);
-    rect(32, tailUp ? 9 : 11, 4, 2, SG.k); rect(33, tailUp ? 9 : 11, 2, 1, SG.s);
-    rect(2, 12, 10, 3, SG.k); rect(3, 12, 8, 2, SG.w);
-    sprite(SIGUA_HEAD, SG, 0, 1);
-  }
-  function siguaWalking(frame) {
-    rect(9, 3, 21, 9, SG.k); rect(10, 4, 19, 7, SG.g); rect(10, 9, 18, 2, SG.l);
-    for (let x = 14; x < 28; x += 5) rect(x, 4, 2, 2, SG.s);
-    rect(28, 1, 2, 4, SG.k); rect(29, -2, 2, 4, SG.k); rect(29, -1, 1, 3, SG.s);
-    const legs = frame ? [[11, 0], [15, 1], [22, 1], [26, 0]] : [[11, 1], [15, 0], [22, 0], [26, 1]];
-    legs.forEach(([lx, up]) => { rect(lx, 11, 3, 4 - up, SG.k); rect(lx, 11, 2, 3 - up, SG.w); });
-    const head = SIGUA_HEAD.slice(); head[5] = SIGUA_EYE_OPEN;
-    sprite(head, SG, 0, 0);
+  // 圆角块：先描边再填色，四个角各削掉一个像素
+  function blob(x, y, w, h, line, fill) {
+    rect(x + 1, y, w - 2, h, line); rect(x, y + 1, w, h - 2, line);
+    rect(x + 1, y + 1, w - 2, h - 2, fill);
   }
 
-  // 南瓜：小只金渐层，被照顾的小宝。
-  const NG = { k: '#6b4a2a', o: '#dba757', d: '#b8843a', c: '#f6e6c2', n: '#e8a0a0', e: '#2b1d10' };
+  // 两只横版侧身小猫：宽圆脑袋，耳朵分在头顶两角，身子跟在后面、比头低一点，小短腿，尾巴翘起来。
+  // 豆豆眼、腮红、小胡子。像素图由 tools/catgen.py 生成，每个字母是一种颜色（见 SG / NG）。头朝左画，往右走时翻转。
+  // 丝瓜：大只银渐层，浅银白色，背上深一点带细条纹，额头三道淡纹。
+  const SG = { q: '#9da2ac', o: '#4e525c', g: '#e0e3e8', s: '#c4c8d0', t: '#9ea3ad', w: '#fafaf7', p: '#efaab6', e: '#2a2a30', b: '#f4b4c2', n: '#d98a9a' };
+  const SIGUA_SLEEP = [[
+    '.........................',
+    '.........................',
+    '....o.....o..............',
+    '...opo...opo.............',
+    '..ogpgooogpgo............',
+    '..oggtgtgtggo............',
+    '..oggtgtgtggo............',
+    '..ogggggggggo............',
+    'oooeegggggeegooooooo.....',
+    '..obgggngggbgstsstsso....',
+    '...ogggggggggstsstssso...',
+    '...oggggggggggtggtgggo...',
+    '...ogggggggggggggggggo...',
+    '...ogggggggggggggggggo...',
+    '....ogggggggggggggggo....',
+    '.....ogggggggggggggo..o..',
+    '....ooooooooooooooooooo..',
+    '.........................',
+    '.........................'
+  ], [
+    '.........................',
+    '.........................',
+    '....o.....o..............',
+    '...opo...opo.............',
+    '..ogpgooogpgo............',
+    '..oggtgtgtggo............',
+    '..oggtgtgtggo............',
+    '..ogggggggggo............',
+    'oooeegggggeegooooooo.....',
+    '..obgggngggbgstsstsso....',
+    '...ogggggggggstsstssso...',
+    '...oggggggggggtggtgggo...',
+    '...ogggggggggggggggggo...',
+    '...ogggggggggggggggggo...',
+    '....ogggggggggggggggo....',
+    '.....ogggggggggggggo..o..',
+    '...oooooooooooooooooooo..',
+    '.........................',
+    '.........................'
+  ]];
+  const SIGUA_WALK = [[
+    '.........................',
+    '.........................',
+    '....o.....o..............',
+    '...opo...opo.......ooo...',
+    '..ogpgooogpgo.......ogo..',
+    '..oggtgtgtggo.......oto..',
+    '..oggtgtgtggo......ogo...',
+    '..ogegggggego......ogo...',
+    'ooogegggggeggoooooogto...',
+    '..obgggngggbgstsstssso...',
+    '...ogggggggggstsstssso...',
+    '...oggggggggggtggtgggo...',
+    '...ogggggggggggggggggo...',
+    '...ogggggggggggggggggo...',
+    '....ogggggggggggggggo....',
+    '.....ogooggoooggoogo.....',
+    '.....oo..oo...oo..oo.....',
+    '.....oo...........oo.....',
+    '.........................'
+  ], [
+    '.........................',
+    '.........................',
+    '....o.....o..............',
+    '...opo...opo......oo.o...',
+    '..ogpgooogpgo.......ogo..',
+    '..oggtgtgtggo.......oto..',
+    '..oggtgtgtggo......ogo...',
+    '..ogegggggego......ogo...',
+    'ooogegggggeggoooooogto...',
+    '..obgggngggbgstsstssso...',
+    '...ogggggggggstsstssso...',
+    '...oggggggggggtggtgggo...',
+    '...ogggggggggggggggggo...',
+    '...ogggggggggggggggggo...',
+    '....ogggggggggggggggo....',
+    '.....ogooggoooggoogo.....',
+    '.....oo..oo...oo..oo.....',
+    '.........oo...oo.........',
+    '.........................'
+  ]];
+  // 南瓜：小只金渐层，杏金色带条纹，额头一小块灰棕色。
+  const NG = { q: '#b98a56', o: '#6e4a2c', g: '#ecb46a', s: '#a08a76', t: '#c8873f', w: '#f8e7c6', p: '#efaab6', e: '#2a2018', b: '#f4a8a0', n: '#b8705a' };
   const NANGUA_CURL = [
-    '.k..k.........',
-    'kdkkdkkkkkk...',
-    'koooooododdk..',
-    'kokkokooooodk.',
-    'koooooodoooook',
-    '.kcnoooooooodk',
-    '.kccoodddddook',
-    '..kkkkkkkkkkk.'
+    '....................',
+    '....................',
+    '....o...o...........',
+    '...opo.opo..........',
+    '..ogpgogpgo.........',
+    '..oggsssggo.........',
+    '..ogggsgggo.........',
+    '..oggggggggoooo.....',
+    'oooeegggeegstsso....',
+    '...bggnggbgstssso...',
+    '...oggggggggtgggo...',
+    '....oggggggggggo....',
+    '.....oggggggggo..o..',
+    '....oooooooooooooo..',
+    '....................'
   ];
-  const NANGUA_HEAD = ['.k...k.', 'kdk.kdk', 'koooook', 'koeoeok', 'kocnook', '.kccok.', '..kkk..'];
-  function nanguaWalking(frame) {
-    rect(5, 2, 10, 6, NG.k); rect(6, 3, 8, 4, NG.o); rect(8, 3, 1, 2, NG.d); rect(11, 3, 1, 2, NG.d);
-    rect(14, 0, 2, 3, NG.k); rect(15, -1, 1, 2, NG.d);
-    const legs = frame ? [[6, 0], [12, 1]] : [[6, 1], [12, 0]];
-    legs.forEach(([lx, up]) => { rect(lx, 8, 2, 2 - up, NG.k); rect(lx + 2, 8, 1, 1 + up, NG.k); });
-    sprite(NANGUA_HEAD, NG, 0, 0);
-  }
+  const NANGUA_WALK = [[
+    '....................',
+    '....................',
+    '....o...o.....ooo...',
+    '...opo.opo.....ogo..',
+    '..ogpgogpgo....oto..',
+    '..oggsssggo...ogo...',
+    '..ogggsgggo...ogo...',
+    '..ogegggeggooogto...',
+    'ooogegggeggstssso...',
+    '...bggnggbgstssso...',
+    '...oggggggggtgggo...',
+    '....oggggggggggo....',
+    '....ogoggooggogo....',
+    '....oo.oo..oo.oo....',
+    '....oo........oo....'
+  ], [
+    '....................',
+    '....................',
+    '....o...o....oo.o...',
+    '...opo.opo.....ogo..',
+    '..ogpgogpgo....oto..',
+    '..oggsssggo...ogo...',
+    '..ogggsgggo...ogo...',
+    '..ogegggeggooogto...',
+    'ooogegggeggstssso...',
+    '...bggnggbgstssso...',
+    '...oggggggggtgggo...',
+    '....oggggggggggo....',
+    '....ogoggooggogo....',
+    '....oo.oo..oo.oo....',
+    '.......oo..oo.......'
+  ]];
+  // 呼吸：把身子中间一行多画一次，轻轻鼓起来
+  const puff = (rows, on) => on ? rows.slice(0, 12).concat([rows[12]], rows.slice(12)) : rows;
+  function siguaLying(lift, tailUp) { sprite(puff(SIGUA_SLEEP[tailUp ? 1 : 0], lift), SG, 0, -lift); }
+  function siguaWalking(frame) { sprite(SIGUA_WALK[frame], SG, 0, 0); }
+  function nanguaCurl() { sprite(NANGUA_CURL, NG, 0, 0); }
+  function nanguaWalking(frame) { sprite(NANGUA_WALK[frame], NG, 0, 0); }
+
+  // 点猫咪时冒出来的小爱心
+  const HEART = ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'];
+  const hearts = [];
+  function popHeart(x, y) { if (!reduceMotion) hearts.push({ x, y, t: 0 }); }
 
   // 阿里：白色长腿小狗，橙色背心。头朝右画。
   const ALI_TOP = [
@@ -129,7 +230,7 @@
   const FLOOR = 99;
   const RUG_X = 64;
   const sigua = { x: RUG_X, state: 'nap', dir: -1, target: RUG_X, wait: rand(40, 90), frame: 0 };
-  const nangua = { x: 83, state: 'curl', dir: -1, frame: 0 };
+  const nangua = { x: 88, state: 'curl', dir: -1, frame: 0 };
   const dog = { x: 116, dir: 1, state: 'idle', target: 116, wait: rand(10, 30), hop: 0, frame: 0 };
   const HOP = [0, 2, 4, 5, 5, 4, 2, 0];
 
@@ -144,10 +245,10 @@
   function update() {
     // 丝瓜：趴着陪南瓜 → 起身溜达 → 回来趴下
     if (sigua.state === 'nap' && --sigua.wait <= 0) {
-      sigua.state = 'walk'; sigua.target = Math.round(rand(8, 150));
-      if (Math.abs(sigua.target - RUG_X) < 20) sigua.target = sigua.target < RUG_X ? 20 : 120;
+      sigua.state = 'walk'; sigua.target = Math.round(rand(4, 100));
+      if (Math.abs(sigua.target - RUG_X) < 20) sigua.target = sigua.target < RUG_X ? 20 : 100;
       nangua.state = Math.random() < 0.6 ? 'follow' : 'alone';
-      if (nangua.state === 'follow') nangua.x = 86;
+      if (nangua.state === 'follow') nangua.x = 88;
     } else if (sigua.state === 'walk' && stepToward(sigua, 1)) {
       sigua.state = 'pause'; sigua.wait = rand(15, 35);
     } else if (sigua.state === 'pause' && --sigua.wait <= 0) {
@@ -157,9 +258,9 @@
     }
     // 南瓜：跟在丝瓜身后，或者自己接着睡
     if (nangua.state === 'follow') {
-      const want = sigua.x + (sigua.dir > 0 ? -14 : 30);
+      const want = sigua.x + (sigua.dir > 0 ? -18 : 25);
       if (Math.abs(want - nangua.x) > 1) { nangua.dir = want > nangua.x ? 1 : -1; nangua.x += nangua.dir * 1.2; if (tick % 2 === 0) nangua.frame ^= 1; }
-      if (sigua.state === 'nap') { nangua.state = 'curl'; nangua.x = 83; }
+      if (sigua.state === 'nap') { nangua.state = 'curl'; nangua.x = 88; }
     } else if (nangua.state === 'alone' && sigua.state === 'nap') nangua.state = 'curl';
 
     // 阿里：在右半边跑来跑去，偶尔原地蹦两下
@@ -255,18 +356,18 @@
     const actors = [];
 
     if (sigua.state === 'nap') {
-      actors.push({ y: FLOOR, draw: () => drawAt(sigua.x, 83, 36, false, () => siguaLying(breathe, Math.floor(tick / 12) % 2 === 0)), box: ['sigua', sigua.x, 82, 38, 16] });
+      actors.push({ y: FLOOR, draw: () => drawAt(sigua.x, 83, 25, false, () => siguaLying(breathe, Math.floor(tick / 12) % 2 === 0)), box: ['sigua', sigua.x, 83, 25, 16] });
     } else {
-      actors.push({ y: FLOOR, draw: () => drawAt(sigua.x, 84, 31, sigua.dir > 0, () => siguaWalking(sigua.frame)), box: ['sigua', sigua.x, 82, 31, 17] });
+      actors.push({ y: FLOOR, draw: () => drawAt(sigua.x, 82, 25, sigua.dir > 0, () => siguaWalking(sigua.frame)), box: ['sigua', sigua.x, 82, 25, 17] });
     }
 
     if (nangua.state === 'follow') {
-      actors.push({ y: FLOOR + 0.5, draw: () => drawAt(nangua.x, 89, 16, nangua.dir > 0, () => nanguaWalking(nangua.frame)), box: ['nangua', nangua.x, 88, 16, 11] });
+      actors.push({ y: FLOOR + 0.5, draw: () => drawAt(nangua.x, 85, 20, nangua.dir > 0, () => nanguaWalking(nangua.frame)), box: ['nangua', nangua.x, 85, 20, 14] });
     } else {
-      actors.push({ y: FLOOR + 0.5, draw: () => sprite(NANGUA_CURL, NG, 83, 91), box: ['nangua', 82, 90, 15, 10] });
+      actors.push({ y: FLOOR + 0.5, draw: () => drawAt(nangua.x, 86, 20, false, nanguaCurl), box: ['nangua', nangua.x, 86, 20, 13] });
       if (!reduceMotion) {
         const step = Math.floor(tick / 3) % 12;
-        actors.push({ y: 200, draw: () => sprite(ZZZ, { k: '#c9c2f0' }, 92 + (step > 6 ? 1 : 0), 86 - Math.floor(step / 2)) });
+        actors.push({ y: 200, draw: () => sprite(ZZZ, { k: '#c9c2f0' }, 99 + (step > 6 ? 1 : 0), 81 - Math.floor(step / 2)) });
       }
     }
 
@@ -274,6 +375,11 @@
     actors.push({ y: FLOOR - 0.5, draw: () => drawAt(dog.x, 79 - hopY, 16, dog.dir < 0, () => ali(dog.frame, dog.state === 'run')), box: ['ali', dog.x, 77 - hopY, 17, 23] });
 
     actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
+    for (let i = hearts.length - 1; i >= 0; i--) {
+      const h = hearts[i]; h.t++;
+      if (h.t > 24) { hearts.splice(i, 1); continue; }
+      sprite(HEART, { r: h.t > 16 && h.t % 2 ? '#ff9ec4' : '#ff5fa2' }, Math.round(h.x + Math.sin(h.t / 3)), Math.round(h.y - h.t / 2));
+    }
     Object.keys(boxes).forEach(k => delete boxes[k]);
     actors.forEach(a => { if (a.box) boxes[a.box[0]] = a.box.slice(1); });
   }
@@ -290,8 +396,8 @@
   // ---------- 互动 ----------
   const places = [
     { id: 'lamp', x: 112, y: 49, w: 9, h: 14, label: '台灯 · 开关' },
-    { id: 'laptop', x: 86, y: 51, w: 20, h: 12, label: '电脑 · 作品集', href: '/works/' },
-    { id: 'desk', x: 62, y: 58, w: 66, h: 20, label: '书桌 · 技术笔记', href: '/notes/' },
+    { id: 'laptop', x: 86, y: 51, w: 20, h: 12, label: '电脑 · 技术笔记', href: '/notes/' },
+    { id: 'desk', x: 62, y: 58, w: 66, h: 20, label: '书桌 · 作品集', href: '/works/' },
     { id: 'shelf', x: 134, y: 18, w: 24, h: 70, label: '书架 · 书影音', href: '/shelf/' },
     { id: 'door', x: 166, y: 28, w: 22, h: 46, label: '门 · 关于我', href: '/about/' },
     { id: 'window', x: 8, y: 4, w: 46, h: 40, label: '窗外' }
@@ -353,6 +459,7 @@
       const walking = s.id === 'sigua' ? sigua.state !== 'nap' : nangua.state === 'follow';
       const pool = lines[s.id + (walking ? 'Walk' : '')];
       typeLine(speakers[s.id], pool[Math.floor(Math.random() * pool.length)]);
+      popHeart(s.x + s.w / 2 - 2, s.y - 4);
       return;
     }
     if (s.id === 'ali') {
